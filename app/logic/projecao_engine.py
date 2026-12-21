@@ -26,6 +26,11 @@ Como a projeção decide (para cada unidade)
 5. Opcional: se a escola não oferece a série seguinte à sua última série, converte salas ociosas para
    que a turma que sairia continue na escola (só se couber a turma inteira).
 Nunca zera uma série que a unidade oferece hoje.
+6. Opcional (turmas novas): cada unidade que atende Ensino Fundamental abre N turmas a mais (padrão 2), só no
+   Fundamental. A série de cada turma nova vem da demanda: vai para a série em que mais faltam vagas para quem
+   sobe; se nenhuma série ficar sem sala, vai para a série de entrada do Fundamental, para receber alunos de fora.
+   A turma nova usa o teto da série (30 do 1º ao 5º, 35 do 6º ao 9º), pois ainda não tem sala nem metragem, e é
+   considerada ANTES de converter salas existentes. Educação Infantil nunca recebe turmas novas.
 Filtro opcional: `escolas` limita a análise às unidades escolhidas (vazio = todas).
 """
 import math
@@ -122,6 +127,7 @@ class _Unidade:
         self.ocup = {}
         for s in self.slots:
             self.ocup[s['serie']] = self.ocup.get(s['serie'], 0) + s['ocupadas']
+        self.novas = []                      # turmas novas (sem sala definida): {'serie', 'vagas', 'motivo', 'tipo'}
         self.tem_infantil = any(familia(x) == 'INFANTIL' for x in self.hoje)
         self.tem_fund = any(familia(x) == 'FUNDAMENTAL' for x in self.hoje)
         self.vagas_antes = {t: self.cap(t) for t in self.hoje}
@@ -131,11 +137,34 @@ class _Unidade:
         a = _anterior(T)
         return self.ocup.get(a, 0) if a in self.hoje else 0
 
-    def cap(self, T):
+    def cap_salas(self, T):
+        """Vagas das salas que já existem (as turmas novas ficam de fora)."""
         return sum(s['vagas_novas'] for s in self.slots if s['serie_nova'] == T)
 
+    def cap(self, T):
+        return self.cap_salas(T) + sum(n['vagas'] for n in self.novas if n['serie'] == T)
+
     def salas_em(self, T):
-        return sum(1 for s in self.slots if s['serie_nova'] == T)
+        return sum(1 for s in self.slots if s['serie_nova'] == T) + sum(1 for n in self.novas if n['serie'] == T)
+
+    def abrir_turmas_novas(self, quantas):
+        """Abre `quantas` turmas novas, só em séries do Ensino Fundamental que a unidade já oferece."""
+        fund = sorted((t for t in self.hoje if t in TETO_SERIE and familia(t) == 'FUNDAMENTAL'), key=SEQUENCIA.index)
+        if not fund:
+            return                                                     # só infantil: não recebe turma nova
+        for _ in range(quantas):
+            falta = {t: self.sobem(t) - self.cap(t) for t in fund}
+            T = max((t for t in fund if falta[t] > 0), key=lambda t: (falta[t], -SEQUENCIA.index(t)), default=None)
+            if T:
+                motivo = (f"faltavam {falta[T]} vagas em {T}: {self.sobem(T)} alunos sobem de {_anterior(T)} "
+                          f"e havia {self.cap(T)} vagas")
+                tipo = 'falta'
+            else:
+                T = fund[0]
+                motivo = (f"nenhuma série da escola ficou sem sala; turma extra em {T}, série de entrada do Fundamental, "
+                          f"para receber alunos de fora")
+                tipo = 'entrada'
+            self.novas.append({'serie': T, 'vagas': TETO_SERIE[T], 'motivo': motivo, 'tipo': tipo})
 
     def entrada(self, S):
         """Série de entrada: não recebe aluno de dentro da unidade (a vaga dela é de quem vem de fora)."""
@@ -143,6 +172,9 @@ class _Unidade:
 
     def sobra(self, S):
         return self.cap(S) - self.sobem(S)
+
+    def sobra_salas(self, S):
+        return self.cap_salas(S) - self.sobem(S)
 
     def pode_virar(self, s, T):
         S = s['serie_nova']
@@ -152,7 +184,7 @@ class _Unidade:
             return 0
         if S in self.hoje and self.salas_em(S) <= 1:
             return 0                                   # nunca zera uma série que a unidade já oferece
-        if self.sobra(S) < s['vagas_novas']:
+        if self.sobra_salas(S) < s['vagas_novas']:
             return 0                                   # a sala faz falta para quem sobe para S
         if self.entrada(S):
             return 0                                   # série de entrada: sempre mantém as salas (vêm alunos de fora)
@@ -170,7 +202,7 @@ class _Unidade:
             cabe = sorted([c for c in cands if c[0] >= falta], key=lambda c: (c[0], salto(c), c[1]['id']))
             melhor = cabe[0] if cabe else sorted(cands, key=lambda c: (-c[0], salto(c), c[1]['id']))[0]
             novo, s = melhor
-            s.update(origem_serie=s['serie_nova'], origem_sobra=self.sobra(s['serie_nova']), origem_sobem=self.sobem(s['serie_nova']))
+            s.update(origem_serie=s['serie_nova'], origem_sobra=self.sobra_salas(s['serie_nova']), origem_sobem=self.sobem(s['serie_nova']))
             s['serie_nova'], s['vagas_novas'], s['mudou'], s['abre'], s['motivo'] = T, novo, True, abre, motivo
             feitas.append(s)
             falta -= novo
@@ -183,6 +215,8 @@ class _Unidade:
 
 def _projetar_unidade(escola, series, params):
     u = _Unidade(escola, series, params)
+    if params['turmas_novas']:
+        u.abrir_turmas_novas(params['turmas_novas'])
     falta0 = {T: max(0, u.sobem(T) - u.cap(T)) for T in u.hoje if T in TETO_SERIE}
     # 1) séries que a unidade já oferece e não comportam quem sobe para elas
     for T in sorted(falta0, key=lambda t: -falta0[t]):
@@ -211,10 +245,14 @@ def _projetar_unidade(escola, series, params):
 
 
 def calcular_projecao(vagas_mun: dict, inativas=(), params=None) -> dict:
-    params = {'abrir_series': False, 'entre_etapas': False, 'escolas': [], **(params or {})}
+    params = {'abrir_series': False, 'entre_etapas': False, 'escolas': [], 'turmas_novas': 0, **(params or {})}
+    try:
+        params['turmas_novas'] = max(0, min(int(params['turmas_novas'] or 0), 10))
+    except (TypeError, ValueError):
+        params['turmas_novas'] = 0
     inativas = set(inativas or [])
     escolhidas = set(params.get('escolas') or [])         # vazio = todas as unidades
-    balanco, salas, conv, unidades, avisos = [], [], [], [], []
+    balanco, salas, conv, unidades, avisos, novas = [], [], [], [], [], []
     por_serie = {}
     saem_antes = saem_depois = sem_area = 0
 
@@ -224,7 +262,8 @@ def calcular_projecao(vagas_mun: dict, inativas=(), params=None) -> dict:
         u, falta0, abertas, nao_abertas, reten = _projetar_unidade(escola, series, params)
         bairro = get_bairro_escola(escola)
         sem_area += sum(1 for s in u.slots if not s['area'] and s['vagas'] > 0)
-        tocadas = {s['serie_nova'] for s in u.slots if s['mudou']} | {s['serie'] for s in u.slots if s['mudou']}
+        tocadas = ({s['serie_nova'] for s in u.slots if s['mudou']} | {s['serie'] for s in u.slots if s['mudou']}
+                   | {n['serie'] for n in u.novas})
 
         nao_cabem = 0
         for T in sorted(u.hoje, key=lambda t: SEQUENCIA.index(t) if t in SEQUENCIA else 99):
@@ -240,7 +279,8 @@ def calcular_projecao(vagas_mun: dict, inativas=(), params=None) -> dict:
             balanco.append({'escola': escola, 'bairro': bairro, 'serie': T, 'sobem': sobem, 'vagas_antes': v_antes,
                             'vagas_depois': v_depois, 'falta_antes': f_antes, 'falta_depois': f_depois,
                             'sobra_antes': s_antes, 'sobra_depois': s_depois, 'aberta': aberta,
-                            'mudou': T in tocadas, 'entrada': u.entrada(T) and not aberta})
+                            'mudou': T in tocadas, 'entrada': u.entrada(T) and not aberta,
+                            'novas': sum(1 for n in u.novas if n['serie'] == T)})
             d = por_serie.setdefault(T, {'serie': T, 'sobem': 0, 'falta_antes': 0, 'falta_depois': 0,
                                          'sobra_antes': 0, 'sobra_depois': 0})
             for k, v in (('sobem', sobem), ('falta_antes', f_antes), ('falta_depois', f_depois),
@@ -266,7 +306,10 @@ def calcular_projecao(vagas_mun: dict, inativas=(), params=None) -> dict:
             conv.append({'escola': escola, 'serie': s['serie'], 'turma': s['turma'], 'turno': s['turno'],
                          'serie_nova': s['serie_nova'], 'vagas_novas': s['vagas_novas'], 'vagas_antes': s['vagas'],
                          'sala': s['sala'], 'area_m2': s['area'], 'abre_serie': s['abre']})
-        unidades.append({'escola': escola, 'bairro': bairro, 'salas_convertidas': sum(1 for s in u.slots if s['mudou']),
+        for n in u.novas:
+            novas.append({'escola': escola, 'bairro': bairro, 'serie': n['serie'], 'vagas': n['vagas'],
+                          'motivo': n['motivo'], 'tipo': n['tipo']})
+        unidades.append({'escola': escola, 'bairro': bairro, 'turmas_novas': len(u.novas), 'salas_convertidas': sum(1 for s in u.slots if s['mudou']),
                          'nao_cabem': nao_cabem, 'abertas': abertas, 'nao_abertas': nao_abertas})
 
     por_serie = sorted(por_serie.values(), key=lambda d: SEQUENCIA.index(d['serie']))
@@ -277,6 +320,8 @@ def calcular_projecao(vagas_mun: dict, inativas=(), params=None) -> dict:
         'nao_cabem_depois': sum(b['falta_depois'] for b in balanco),
         'alunos_que_continuam': sum(b['sobem'] for b in balanco if b['aberta']),
         'alunos_saem_antes': saem_antes, 'alunos_saem_depois': saem_depois,
+        'turmas_novas': len(novas), 'vagas_turmas_novas': sum(n['vagas'] for n in novas),
+        'escolas_com_turmas_novas': len({n['escola'] for n in novas}),
         'sobra_antes': sum(b['sobra_antes'] for b in balanco), 'sobra_depois': sum(b['sobra_depois'] for b in balanco),
     }
     if escolhidas:
@@ -290,9 +335,15 @@ def calcular_projecao(vagas_mun: dict, inativas=(), params=None) -> dict:
     for x in unidades:
         for n in x['nao_abertas']:
             avisos.append(f"{x['escola']}: não há salas ociosas para abrir o {n['serie']} (faltam {n['faltam']} vagas); a turma continua saindo.")
+    if params['turmas_novas']:
+        avisos.append(f"Turmas novas: cada escola de Ensino Fundamental recebeu até {params['turmas_novas']} (total {len(novas)}). "
+                      f"Elas supõem que a escola tenha sala disponível (o relatório só mostra salas em uso) e usam o teto da série, "
+                      f"porque ainda não têm metragem. Educação Infantil não recebe turmas novas.")
     if params['entre_etapas']:
         avisos.append('Conversão entre Educação Infantil e Fundamental ligada (só em unidades que já oferecem as duas).')
 
     salas.sort(key=lambda c: (c['escola'], c['serie_nova'], c['turno'], c['sala']))
+    novas.sort(key=lambda n: (n['escola'], SEQUENCIA.index(n['serie'])))
     return {'params': params, 'resumo': resumo, 'por_serie': por_serie, 'balanco': balanco, 'salas_convertidas': salas,
+            'turmas_novas': novas,
             'unidades': unidades, 'avisos': avisos, 'conversoes': conv, 'salas': inventario_salas(vagas_mun, inativas)}
