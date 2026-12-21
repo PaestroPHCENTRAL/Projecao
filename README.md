@@ -36,6 +36,10 @@ os alunos da própria unidade caberem.
          - A demanda interna das outras séries é calculada primeiro e só usa salas que sobram nelas.
          - Só troca uma sala se, sem ela, a série de origem ainda comporta todos os alunos que sobem para ela.
          - Nunca zera uma série que a unidade já oferece.
+   Turmas novas (opção): ao gerar a projeção dá para marcar "Abrir turmas novas nas escolas de Ensino Fundamental". Cada escola que atende Ensino Fundamental abre N turmas a mais (padrão 2).
+      A série de cada turma nova vem da demanda: vai para a série em que mais faltam vagas para quem sobe na própria escola; se nenhuma série ficar sem sala, vai para a série de entrada do Fundamental.
+      A turma nova usa o teto da série (30 do 1º ao 5º ano, 35 do 6º ao 9º), pois ainda não tem sala nem metragem. Vale só para o Fundamental: creches e Educação Infantil não recebem turmas novas.
+      As turmas novas são consideradas antes de converter salas existentes. Elas aparecem na tela, na aba "Turmas novas" do Excel e na coluna "Turmas novas" do balanço.
    4. Filtro de unidades: No passo 3 dá para marcar só algumas unidades (ex.: apenas o CAIC). A tela e o Excel mostram somente elas. Sem nenhuma marcada, a análise considera todas.
    5. Resultado: alunos que não cabem na própria unidade (antes e depois), salas sugeridas (com o motivo e de onde a sala sai), balanço por unidade e série, e o que ainda não cabe.
       O Excel  traz as abas Resumo, Salas convertidas, Balanço por unidade, Ainda não cabem e Capacidade das salas.
@@ -45,6 +49,5 @@ os alunos da própria unidade caberem.
 
   
 
-BAIRROS: para corrigir o bairro de uma escola que não foi reconhecida, edite OVERRIDES_BAIRRO em app/logic/bairros.py. 
-  
+BAIRROS: para corrigir o bairro de uma escola que não foi reconhecida, edite OVERRIDES_BAIRRO em app/logic/bairros.py.
 
