@@ -107,7 +107,8 @@ async function calcularProjecao() {
     const btn = $('btn-calc'); btnLoading(btn, 'Calculando…'); $('calc-status').innerHTML = '';
     try {
         const d = await postJSON('/api/calcular_projecao', { vagas: vagasMun, inativas,
-            params: { abrir_series: $('p-abrir').checked, entre_etapas: $('p-etapas').checked, escolas: [...escolasSel] } });
+            params: { abrir_series: $('p-abrir').checked, entre_etapas: $('p-etapas').checked, escolas: [...escolasSel],
+                      turmas_novas: $('p-novas').checked ? Math.max(1, parseInt($('p-novas-n').value) || 2) : 0 } });
         if (!d.success) { $('calc-status').innerHTML = `<span style="color:#991b1b">❌ ${esc(d.error)}</span>`; return; }
         resultado = d; $('resultado-card').style.display = '';
         renderResultado(); atualizarPassos(); toast('Projeção calculada!');
@@ -129,6 +130,7 @@ function renderResultado() {
     $('res-stats').innerHTML =
         stat(`${R.nao_cabem_antes} → ${R.nao_cabem_depois}`, 'Alunos que não cabem na própria unidade (antes → depois)', R.nao_cabem_depois < R.nao_cabem_antes ? '#065f46' : '#b45309') +
         stat(R.salas_convertidas, `Salas que mudam de série (${R.unidades_alteradas} de ${R.unidades} unidades)`, '#1e40af') +
+        (R.turmas_novas ? stat(R.turmas_novas, `Turmas novas em ${R.escolas_com_turmas_novas} escolas (+${R.vagas_turmas_novas} vagas)`, '#065f46') : '') +
         stat(R.abrem_serie_nova, `Unidades que abrem série nova (${R.alunos_que_continuam} alunos continuam nelas)`, '#5b21b6') +
         stat(`${R.sobra_antes} → ${R.sobra_depois}`, 'Vagas livres para alunos de outras unidades (antes → depois)', '#0a192f');
     $('res-avisos').innerHTML = (resultado.avisos || []).map(t => aviso('⚠️ ' + esc(t))).join('');
@@ -145,7 +147,13 @@ function renderResultado() {
             `<span style="font-size:.78rem;color:${'#64748b'}">${esc(c.origem)}</span>`]),
         'Nenhuma sala precisa mudar de série com as regras atuais.', 440);
 
-    const rotulo = b => b.aberta ? '<span class="badge badge-purple">série aberta</span>' : (b.mudou ? '<span class="badge badge-green">alterada</span>' : '');
+    const novas = resultado.turmas_novas || [];
+    const tn = tabela(['Unidade', 'Bairro', 'Série da turma nova', 'Vagas (teto)', 'Critério', 'Por que essa série'],
+        novas.map(t => [esc(t.escola), esc(t.bairro || '—'), `<strong>${esc(t.serie)}</strong>`, t.vagas,
+            t.tipo === 'falta' ? '<span class="badge badge-green">falta de vagas</span>' : '<span class="badge badge-blue">série de entrada</span>',
+            `<span style="font-size:.78rem;color:#475569">${esc(t.motivo)}</span>`]), 'Nenhuma turma nova.', 440);
+
+    const rotulo = b => (b.aberta ? '<span class="badge badge-purple">série aberta</span>' : (b.mudou ? '<span class="badge badge-green">alterada</span>' : '')) + (b.novas ? ` <span class="badge badge-blue">+${b.novas} turma nova</span>` : '');
     const bal = resultado.balanco;
     const nao = tabela(['Unidade', 'Bairro', 'Série', 'Alunos que sobem', 'Vagas depois', 'Não cabem'],
         bal.filter(b => b.falta_depois > 0).map(b => [esc(b.escola), esc(b.bairro || '—'), esc(b.serie), b.sobem, b.vagas_depois, cor(b.falta_depois)]),
@@ -157,7 +165,8 @@ function renderResultado() {
         <label style="display:flex;align-items:center;gap:.4rem;font-size:.82rem"><input type="checkbox" id="b-so" checked onchange="renderBalanco()"> só linhas com falta ou alteração</label></div>
         <div id="balanco-tabela"></div>`;
 
-    let html = secao('Por série (ano seguinte)', serie, true) + secao(`Salas sugeridas para mudar de série (${resultado.salas_convertidas.length})`, conv, true) +
+    let html = secao('Por série (ano seguinte)', serie, true) + (novas.length ? secao(`Turmas novas sugeridas (${novas.length})`, tn, true) : '') +
+        secao(`Salas sugeridas para mudar de série (${resultado.salas_convertidas.length})`, conv, true) +
         secao('Alunos que sobem × vagas, por unidade e série', filtro) +
         secao(`Ainda não cabem na própria unidade (${bal.filter(b => b.falta_depois > 0).length} séries)`, nao);
     $('res-corpo').innerHTML = html;
