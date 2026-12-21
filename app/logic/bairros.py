@@ -90,41 +90,37 @@ OVERRIDES_BAIRRO = {
 BAIRROS_PROXIMOS = {
     # REGIÃO CENTRAL
     "CENTRO": [
-        "PASSA VINTE",
-        "CAMINHO NOVO",
+        "RIO GRANDE",
+        "NOVA PALHOÇA",
+        "BARRA DO ARIRIÚ",
         "PONTE DO IMARUIM",
-        "PAGANI",
-        "BREJARU"
+        "ARIRIÚ"
     ],
 
     "PASSA VINTE": [
-        "CENTRO",
         "PAGANI",
         "JARDIM ELDORADO",
-        "CAMINHO NOVO",
-        "BELA VISTA"
+        "BREJARU",
+        "MADRI"
     ],
 
     "CAMINHO NOVO": [
-        "CENTRO",
-        "PASSA VINTE",
-        "BREJARU",
+        "PAGANI",
+        "MADRI",
+        "BELA VISTA",
         "SÃO SEBASTIÃO"
     ],
 
     "BREJARU": [
-        "CAMINHO NOVO",
-        "SÃO SEBASTIÃO",
-        "CENTRO",
+        "JARDIM ELDORADO",
         "FREI DAMIÃO",
-        "JARDIM ELDORADO"
+        "PASSA VINTE"
     ],
 
     "SÃO SEBASTIÃO": [
-        "CAMINHO NOVO",
-        "BREJARU",
         "MADRI",
-        "PEDRA BRANCA"
+        "PAGANI",
+        "CAMINHO NOVO"
     ],
 
     "FREI DAMIÃO": [
@@ -133,144 +129,136 @@ BAIRROS_PROXIMOS = {
     ],
 
     "JARDIM ELDORADO": [
-        "FREI DAMIÃO",
-        "PASSA VINTE",
         "BREJARU",
-        "PAGANI"
+        "PASSA VINTE",
+        "FREI DAMIÃO"
     ],
 
     # REGIÃO DE BELA VISTA / NOVA PALHOÇA
     "BELA VISTA": [
-        "PASSA VINTE",
-        "PAGANI",
-        "NOVA PALHOÇA",
-        "RIO GRANDE",
-        "ARIRIÚ"
+        "CAMINHO NOVO",
+        "MADRI",
+        "PAGANI"
     ],
 
     "NOVA PALHOÇA": [
-        "BELA VISTA",
         "RIO GRANDE",
         "BARRA DO ARIRIÚ",
-        "PACHECO"
+        "PACHECO",
+        "CENTRO",
+        "ARIRIÚ"
     ],
 
     "RIO GRANDE": [
-        "NOVA PALHOÇA",
+        "CENTRO",
         "BARRA DO ARIRIÚ",
-        "BELA VISTA",
-        "ARIRIÚ"
+        "NOVA PALHOÇA",
+        "ARIRIÚ",
+        "PACHECO"
     ],
 
     # REGIÃO DO ARIRIÚ
     "ARIRIÚ": [
-        "ALTO ARIRIÚ",
-        "ARIRIÚ DA FORMIGA",
-        "BARRA DO ARIRIÚ",
         "PACHECO",
+        "ALTO ARIRIÚ",
+        "NOVA PALHOÇA",
         "RIO GRANDE",
-        "BELA VISTA",
+        "CENTRO",
         "GUARDA DO CUBATÃO"
     ],
 
     "ALTO ARIRIÚ": [
-        "ARIRIÚ",
-        "ARIRIÚ DA FORMIGA",
-        "GUARDA DO CUBATÃO"
+        "ARIRIÚ"
     ],
 
     "ARIRIÚ DA FORMIGA": [
-        "ARIRIÚ",
-        "ALTO ARIRIÚ",
-        "BARRA DO ARIRIÚ"
+        "GUARDA DO CUBATÃO"
     ],
 
     "BARRA DO ARIRIÚ": [
-        "ARIRIÚ",
-        "ARIRIÚ DA FORMIGA",
-        "PACHECO",
         "RIO GRANDE",
         "NOVA PALHOÇA"
     ],
 
     "PACHECO": [
         "ARIRIÚ",
-        "BARRA DO ARIRIÚ",
         "NOVA PALHOÇA",
-        "BELA VISTA"
+        "GUARDA DO CUBATÃO",
+        "RIO GRANDE"
     ],
 
     "PONTE DO IMARUIM": [
-        "CENTRO",
-        "PACHECO"
+        "CENTRO"
     ],
 
     "MORRETE": [
-        "ARIRIÚ",
-        "ALTO ARIRIÚ"
+        "PINHEIRA",
+        "GUARDA DO EMBAÚ",
+        "ALBARDÃO",
+        "TRÊS BARRAS"
     ],
 
     # REGIÃO LITORÂNEA NORTE
     "PRAIA DE FORA": [
         "FURADINHO",
-        "GUARDA DO CUBATÃO"
+        "ENSEADA DE BRITO"
     ],
 
     "FURADINHO": [
         "PRAIA DE FORA",
-        "GUARDA DO CUBATÃO"
+        "ENSEADA DE BRITO"
     ],
 
     "GUARDA DO CUBATÃO": [
-        "FURADINHO",
-        "PRAIA DE FORA",
         "ARIRIÚ",
-        "ALTO ARIRIÚ"
+        "ARIRIÚ DA FORMIGA",
+        "PACHECO"
     ],
 
     # REGIÃO DA ENSEADA / PINHEIRA
     "ENSEADA DO BRITO": [
-        "PINHEIRA",
-        "ENSEADA DA PINHEIRA"
+        "PRAIA DE FORA",
+        "FURADINHO"
     ],
 
     "PINHEIRA": [
-        "ENSEADA DO BRITO",
         "ENSEADA DA PINHEIRA",
-        "PRAIA DO SONHO"
+        "PRAIA DO SONHO",
+        "GUARDA DO EMBAÚ",
+        "MORRETE"
     ],
 
     "ENSEADA DA PINHEIRA": [
-        "ENSEADA DO BRITO",
         "PINHEIRA",
+        "RINCÃO",
         "PRAIA DO SONHO"
     ],
 
     "PRAIA DO SONHO": [
-        "PINHEIRA",
-        "ENSEADA DA PINHEIRA"
+        "ENSEADA DA PINHEIRA",
+        "RINCÃO",
+        "PINHEIRA"
     ],
 
     # REGIÃO SUL
     "ALBARDÃO": [
         "TRÊS BARRAS",
-        "RINCÃO"
+        "MORRETE"
     ],
 
     "TRÊS BARRAS": [
         "ALBARDÃO",
-        "RINCÃO"
+        "MORRETE"
     ],
 
     "RINCÃO": [
-        "ALBARDÃO",
-        "TRÊS BARRAS",
-        "GUARDA DO EMBAÚ"
+        "PRAIA DO SONHO",
+        "ENSEADA DA PINHEIRA"
     ],
 
     "GUARDA DO EMBAÚ": [
-        "RINCÃO",
-        "ENSEADA DO BRITO"
+        "PINHEIRA",
+        "MORRETE"
     ]
 }
 
