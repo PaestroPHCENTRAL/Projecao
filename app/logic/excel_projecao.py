@@ -9,7 +9,8 @@ from .projecao_engine import FAIXAS
 def gerar_excel_projecao(r: dict) -> io.BytesIO:
     R = r['resumo']
     sub = (f"Gerado em {datetime.now():%d/%m/%Y %H:%M}  |  {R['salas_convertidas']} salas em {R['unidades_alteradas']} unidades  |  "
-           f"alunos que não cabem na própria unidade: {R['nao_cabem_antes']} → {R['nao_cabem_depois']}")
+           f"alunos que não cabem na própria unidade: {R['nao_cabem_antes']} → {R['nao_cabem_depois']}"
+           + (f"  |  {R['turmas_novas']} turmas novas em {R['escolas_com_turmas_novas']} escolas" if R.get('turmas_novas') else ''))
     wb = Workbook()
 
     # 1) Resumo
@@ -41,17 +42,26 @@ def gerar_excel_projecao(r: dict) -> io.BytesIO:
             lambda v: LARANJA if v[10] == 'SIM' else AZUL_CL,
             centro=(3, 4, 5, 6, 7, 8, 9, 10))
 
+    # 2b) Turmas novas (opção "abrir turmas novas no Fundamental")
+    if r.get('turmas_novas'):
+        wt = wb.create_sheet('Turmas novas')
+        _titulo(wt, 'F', 'TURMAS NOVAS SUGERIDAS (SÓ ENSINO FUNDAMENTAL)', sub)
+        linhas = [[t['escola'], t['bairro'] or 'não identificado', t['serie'], t['vagas'],
+                   'falta de vagas' if t['tipo'] == 'falta' else 'série de entrada', t['motivo']] for t in r['turmas_novas']]
+        _tabela(wt, 4, ['Unidade', 'Bairro', 'Série da turma nova', 'Vagas (teto da série)', 'Critério', 'Por que essa série'],
+                linhas, [44, 18, 14, 14, 16, 90], lambda v: VERDE if v[4] == 'falta de vagas' else AZUL_CL, centro=(2, 3, 4))
+
     # 3) Balanço por unidade e série
     wb_ = wb.create_sheet('Balanço por unidade')
-    _titulo(wb_, 'L', 'ALUNOS QUE SOBEM × VAGAS, POR UNIDADE E SÉRIE (ANO SEGUINTE)', sub)
+    _titulo(wb_, 'M', 'ALUNOS QUE SOBEM × VAGAS, POR UNIDADE E SÉRIE (ANO SEGUINTE)', sub)
     linhas = [[b['escola'], b['bairro'] or 'não identificado', b['serie'], b['sobem'], b['vagas_antes'], b['vagas_depois'],
                b['falta_antes'], b['falta_depois'], b['sobra_antes'], b['sobra_depois'],
-               'sim' if b['entrada'] else 'não', 'SIM' if b['aberta'] else ('mudou' if b['mudou'] else '')] for b in r['balanco']]
+               'sim' if b['entrada'] else 'não', 'SIM' if b['aberta'] else ('mudou' if b['mudou'] else ''), b.get('novas', 0) or ''] for b in r['balanco']]
     _tabela(wb_, 4, ['Unidade', 'Bairro', 'Série', 'Alunos que sobem', 'Vagas ANTES', 'Vagas DEPOIS', 'Não cabem ANTES',
-                     'Não cabem DEPOIS', 'Sobram p/ fora ANTES', 'Sobram p/ fora DEPOIS', 'Série de entrada?', 'Série aberta / alterada'],
-            linhas, [44, 18, 10, 12, 10, 10, 12, 12, 12, 12, 10, 14],
+                     'Não cabem DEPOIS', 'Sobram p/ fora ANTES', 'Sobram p/ fora DEPOIS', 'Série de entrada?', 'Série aberta / alterada', 'Turmas novas'],
+            linhas, [44, 18, 10, 12, 10, 10, 12, 12, 12, 12, 10, 14, 10],
             lambda v: VERMELHO if v[7] else (AMARELO if v[6] else (LARANJA if v[11] == 'SIM' else None)),
-            centro=tuple(range(2, 12)))
+            centro=tuple(range(2, 13)))
 
     # 4) Ainda não cabem
     wn = wb.create_sheet('Ainda não cabem')
